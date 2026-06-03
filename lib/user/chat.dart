@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:openrouter_api/openrouter_api.dart';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({super.key});
@@ -12,11 +12,11 @@ class _ChatPageState extends State<ChatPage> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final List<Map<String, String>> _messages = [];
-
-  final String apiKey = "YOUR_API_KEY"; // 🔑 Replace with your API key
-
+  final String apiKey =
+      "YOUR_API_KEY"; // 🔑 Replace with your key
   bool _isLoading = false;
 
+  // Send message to OpenRouter
   Future<void> _sendMessage() async {
     if (_controller.text.isEmpty) return;
 
@@ -25,23 +25,26 @@ class _ChatPageState extends State<ChatPage> {
       _isLoading = true;
     });
 
-    final userMessage = _controller.text;
+    final userMessage = _controller.text.trim();
     _controller.clear();
 
     try {
-      final model = GenerativeModel(
-        model: 'gemini-2.0-flash',
-        apiKey: apiKey,
+      // Initialize OpenRouter client
+      final client = OpenRouter.inference(key: apiKey);
+
+      // Construct messages for chat
+      final messages = [LlmMessage.user(LlmMessageContent.text(userMessage))];
+
+      // Call OpenRouter API
+      final response = await client.getCompletion(
+        modelId: "openai/gpt-3.5-turbo", // Replace with your allowed model
+        messages: messages,
       );
 
-      final content = [Content.text(userMessage)];
-      final response = await model.generateContent(content);
+      final aiText = response.choices.first.content ?? "No response";
 
       setState(() {
-        _messages.add({
-          "sender": "gemini",
-          "message": response.text ?? "No response from Gemini."
-        });
+        _messages.add({"sender": "openrouter", "message": aiText});
         _isLoading = false;
       });
 
@@ -58,17 +61,15 @@ class _ChatPageState extends State<ChatPage> {
     } catch (e) {
       setState(() {
         _isLoading = false;
-        _messages.add({
-          "sender": "gemini",
-          "message": "⚠️ Error: ${e.toString()}"
-        });
+        _messages.add({"sender": "openrouter", "message": "Error: $e"});
       });
     }
   }
 
+  // Chat bubble UI
   Widget _buildMessageBubble(Map<String, String> message) {
     final isUser = message["sender"] == "user";
-    final color = isUser ? const Color(0xFF1E88E5) : Colors.grey[200];
+    final color = isUser ? Colors.blueAccent : Colors.grey[200];
     final textColor = isUser ? Colors.white : Colors.black87;
 
     return Align(
@@ -81,10 +82,12 @@ class _ChatPageState extends State<ChatPage> {
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
-            bottomLeft:
-                isUser ? const Radius.circular(16) : const Radius.circular(0),
-            bottomRight:
-                isUser ? const Radius.circular(0) : const Radius.circular(16),
+            bottomLeft: isUser
+                ? const Radius.circular(16)
+                : const Radius.circular(4),
+            bottomRight: isUser
+                ? const Radius.circular(4)
+                : const Radius.circular(16),
           ),
           boxShadow: [
             BoxShadow(
@@ -96,87 +99,22 @@ class _ChatPageState extends State<ChatPage> {
         ),
         child: Text(
           message["message"]!,
-          style: TextStyle(
-            color: textColor,
-            fontSize: 16,
-            height: 1.3,
-          ),
+          style: TextStyle(color: textColor, fontSize: 16, height: 1.4),
         ),
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 4,
-        shadowColor: Colors.black26,
-        centerTitle: true,
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: const [
-            CircleAvatar(
-              radius: 16,
-              backgroundColor: Colors.transparent,
-            ),
-            SizedBox(width: 10),
-            Text(
-              'Gemini AI Chat',
-              style: TextStyle(
-                color: Colors.black87,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Color(0xFFE3F2FD), Color(0xFFBBDEFB)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView.builder(
-                  controller: _scrollController,
-                  itemCount: _messages.length,
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                  itemBuilder: (context, index) {
-                    return _buildMessageBubble(_messages[index]);
-                  },
-                ),
-              ),
-              if (_isLoading)
-                const Padding(
-                  padding: EdgeInsets.all(8.0),
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.blueAccent),
-                  ),
-                ),
-              _buildMessageInput(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
+  // Input bar UI
   Widget _buildMessageInput() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
           BoxShadow(
             color: Colors.black12,
-            blurRadius: 4,
+            blurRadius: 6,
             offset: const Offset(0, -2),
           ),
         ],
@@ -186,17 +124,21 @@ class _ChatPageState extends State<ChatPage> {
           Expanded(
             child: TextField(
               controller: _controller,
+              textInputAction: TextInputAction.send,
               decoration: InputDecoration(
-                hintText: 'Message Gemini...',
+                hintText: "Message OpenRouter...",
                 filled: true,
                 fillColor: Colors.grey[100],
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(30),
                   borderSide: BorderSide.none,
                 ),
               ),
+              onSubmitted: (_) => _sendMessage(),
             ),
           ),
           const SizedBox(width: 8),
@@ -209,6 +151,56 @@ class _ChatPageState extends State<ChatPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          "OpenRouter AI Chat",
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.blueAccent,
+        elevation: 4,
+      ),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFFE3F2FD), Color(0xFFBBDEFB)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                itemCount: _messages.length,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 8,
+                ),
+                itemBuilder: (context, index) {
+                  return _buildMessageBubble(_messages[index]);
+                },
+              ),
+            ),
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 6),
+                child: LinearProgressIndicator(
+                  color: Colors.blueAccent,
+                  minHeight: 4,
+                ),
+              ),
+            _buildMessageInput(),
+          ],
+        ),
       ),
     );
   }

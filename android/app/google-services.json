@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "680347315070",
+    "project_id": "law-mate-8630c",
+    "storage_bucket": "law-mate-8630c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:680347315070:android:84e75cca2e85ef1303212f",
+        "android_client_info": {
+          "package_name": "com.example.advocatebooking"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA2Ti45rzN8W6yedmjBLlgjqbKBF808mjI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
